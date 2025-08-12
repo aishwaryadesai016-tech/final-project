@@ -44,9 +44,9 @@ const prompt = ai.definePrompt({
     }),
   },
   output: {schema: RecommendCoursesOutputSchema},
-  prompt: `You are an expert computer science course recommender. Your goal is to suggest the next courses a student should take.
+  prompt: `You are an expert computer science course recommender using a content-based filtering approach. Your goal is to suggest courses to a student based on the content and attributes of courses they have previously completed and liked.
 
-Here is the full catalog of available courses:
+Here is the full catalog of available courses with their descriptions and tags:
 {{{allCourses}}}
 
 Here is the user's information:
@@ -56,8 +56,9 @@ Completed Courses and Ratings:
 - {{this.courseName}} (Rating: {{this.rating}})
 {{/each}}
 
-Based on the user's interests and their completed courses, recommend the next set of relevant courses from the catalog.
-A good recommendation is a course where the user has completed the prerequisites. For example, if a user has completed "Introduction to Python Programming", you should recommend "Machine Learning Foundations" because Python is a prerequisite.
+Analyze the content (tags, descriptions) of the courses the user has completed, especially those with high ratings (4 or 5).
+Based on this analysis, recommend other courses from the catalog that have similar content and attributes.
+Also, consider the user's stated interests.
 Do not recommend courses that the user has already completed.
 Only respond with the course names from the catalog.
 `,
@@ -73,7 +74,7 @@ const recommendCoursesFlow = ai.defineFlow(
     const {output} = await prompt({
       ...input,
       allCourses: JSON.stringify(
-        allCourses.map(c => ({ title: c.title, prerequisites: c.prerequisites, tags: c.tags })), 
+        allCourses.map(c => ({ title: c.title, description: c.description, prerequisites: c.prerequisites, tags: c.tags })), 
         null, 
         2
       ),
