@@ -10,6 +10,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
+import { allCourses } from '@/lib/data';
 
 const RecommendCoursesInputSchema = z.object({
   interests: z.array(z.string()).describe('List of user interests in computer science.'),
@@ -35,17 +36,30 @@ export async function recommendCourses(input: RecommendCoursesInput): Promise<Re
 
 const prompt = ai.definePrompt({
   name: 'recommendCoursesPrompt',
-  input: {schema: RecommendCoursesInputSchema},
+  input: {
+    schema: z.object({
+      interests: z.array(z.string()),
+      completedCourses: z.array(z.object({ courseName: z.string(), rating: z.number() })),
+      allCourses: z.string(),
+    }),
+  },
   output: {schema: RecommendCoursesOutputSchema},
-  prompt: `You are an expert computer science course recommender.
+  prompt: `You are an expert computer science course recommender. Your goal is to suggest the next courses a student should take.
 
-Based on the user's interests and past completed courses with their ratings, recommend relevant courses.
+Here is the full catalog of available courses:
+{{{allCourses}}}
 
+Here is the user's information:
 User Interests: {{interests}}
-Completed Courses and Ratings: {{#each completedCourses}}- {{this.courseName}} (Rating: {{this.rating}})
+Completed Courses and Ratings:
+{{#each completedCourses}}
+- {{this.courseName}} (Rating: {{this.rating}})
 {{/each}}
 
-Consider the user's interests and ratings when recommending courses. Only respond with course names. If the user has not completed any courses, recommend courses based on interests only.
+Based on the user's interests and their completed courses, recommend the next set of relevant courses from the catalog.
+A good recommendation is a course where the user has completed the prerequisites. For example, if a user has completed "Introduction to Python Programming", you should recommend "Machine Learning Foundations" because Python is a prerequisite.
+Do not recommend courses that the user has already completed.
+Only respond with the course names from the catalog.
 `,
 });
 
@@ -56,7 +70,14 @@ const recommendCoursesFlow = ai.defineFlow(
     outputSchema: RecommendCoursesOutputSchema,
   },
   async input => {
-    const {output} = await prompt(input);
+    const {output} = await prompt({
+      ...input,
+      allCourses: JSON.stringify(
+        allCourses.map(c => ({ title: c.title, prerequisites: c.prerequisites, tags: c.tags })), 
+        null, 
+        2
+      ),
+    });
     return output!;
   }
 );
