@@ -5,5 +5,5 @@ export default function ProfileLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell><div>{children}</div></AppShell>;
+  return <AppShell>{children}</AppShell>;
 }

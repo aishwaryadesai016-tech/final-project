@@ -5,5 +5,5 @@ export default function CoursesLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell><div>{children}</div></AppShell>;
+  return <AppShell>{children}</AppShell>;
 }
